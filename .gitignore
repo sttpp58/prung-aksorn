@@ -3,3 +3,7 @@
 # Local C2 gold-label corpus contains private/copyrighted production-derived text.
 /tests/tqg/c2-private/*.json
 /tests/tqg/c2-private/**/*.json
+# Local agent skills and Python bytecode should not bloat the web app repository.
+.agents/
+__pycache__/
+*.pyc

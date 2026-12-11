@@ -49,10 +49,20 @@
 
   chapterTitle.addEventListener('input', saveDraftSoon);
 
-  inputText.addEventListener('input', function(){
+  var inputMetricsTimer = null;
+  function updateInputMetrics(){
     inCount.textContent = countWords(inputText.value) + ' คำ';
     updateChunkInfo();
     highlightSuspicious(inputText.value);
+  }
+
+  inputText.addEventListener('input', function(){
+    clearTimeout(inputMetricsTimer);
+    if(!inputText.value){
+      updateInputMetrics();
+    } else {
+      inputMetricsTimer = setTimeout(updateInputMetrics, 150);
+    }
     saveDraftSoon();
   });
 

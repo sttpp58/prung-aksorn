@@ -161,6 +161,10 @@ function assertServiceWorkerReleaseGuard(indexHtml, sw, manifest) {
     fail(`Base manifest.json is invalid JSON: ${error.message}`);
   }
   const baseVersion = String(baseManifest['x-app-release-version'] || '');
+  const appModuleFiles = fs.readdirSync(path.join(ROOT, 'app'))
+    .filter((file) => /^\d\d-.*\.js$/.test(file))
+    .sort()
+    .map((file) => `app/${file}`);
   const appShellFiles = new Set([
     'index.html',
     'manifest.json',
@@ -172,8 +176,10 @@ function assertServiceWorkerReleaseGuard(indexHtml, sw, manifest) {
     'tqg-integration.js',
     'app.js',
     'styles.css',
+    'assets/ink-paper-texture.jpg',
     'icons/icon-192.png',
-    'icons/icon-512.png'
+    'icons/icon-512.png',
+    ...appModuleFiles
   ]);
   const changedAppShellFiles = readChangedFilesSince(baseRef).filter((file) => appShellFiles.has(file));
 
@@ -607,8 +613,8 @@ function main() {
     /['"]\.\/storage-v2\.js['"]/.test(sw),
     'Service Worker app shell includes storage-v2.js'
   );
-  for (const asset of ['tqg.js','tqg-inspector.js','tqg-repair.js','tqg-ui.js','tqg-integration.js','app.js','styles.css']) {
-    assert(new RegExp("['\\\"]\\./" + asset + "['\\\"]").test(sw), 'Service Worker app shell includes ' + asset);
+  for (const asset of ['tqg.js','tqg-inspector.js','tqg-repair.js','tqg-ui.js','tqg-integration.js','app.js','styles.css','assets/ink-paper-texture.jpg', ...appModuleFiles]) {
+    assert(new RegExp("['\\\"]\\./" + asset.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "['\\\"]").test(sw), 'Service Worker app shell includes ' + asset);
   }
   assert(
     /if\s*\(url\.origin\s*!==\s*self\.location\.origin\)\s*\{\s*return;\s*\}/.test(
