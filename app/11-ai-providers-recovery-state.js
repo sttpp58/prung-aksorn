@@ -39,7 +39,7 @@
 
   /* เรียก Gemini โดยส่ง Key ผ่าน Header x-goog-api-key */
   async function callGemini(sys, text, key, model, signal, responseFormat){
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
     var generationConfig = {
       temperature: 0.0,
       topP: 0.1

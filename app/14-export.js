@@ -211,6 +211,10 @@
         tocNav += '<li><a href="' + chFileName + '">' + escapeHtml(chTitle) + '</a></li>\n';
       });
 
+      var navXhtml = '<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="th"><head><meta charset="utf-8"/><title>สารบัญ</title></head><body><nav epub:type="toc" id="toc"><h1>สารบัญ</h1><ol>' + tocNav + '</ol></nav></body></html>';
+      zip.file('OEBPS/nav.xhtml', navXhtml);
+      manifestItems += '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n';
+
       var opfContent = '<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookId" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + escapeHtml(proj.name) + ' - ' + escapeHtml(bookTitle) + '</dc:title><dc:language>th</dc:language><dc:identifier id="BookId">urn:prung-aksorn:book:' + escapeHtml((activeBook && activeBook.id) ? activeBook.id : (proj.id || 'default')) + '</dc:identifier></metadata><manifest>' + manifestItems + '</manifest><spine>' + spineItems + '</spine></package>';
       zip.file('OEBPS/content.opf', opfContent);
 
@@ -248,6 +252,8 @@
       return;
     }
 
+    if(warnIfAiBusy()) return;
+
     var taggedText = historyList.map(function(entry, idx){
       var label = entry.label || ('ตอนที่ ' + (idx + 1));
       return '=== ' + label + ' ===\n' + (entry.output || '');
@@ -265,6 +271,9 @@
       'ตอบเป็นภาษาไทย กระชับ เป็นข้อๆ ห้ามมีคำนำหรือคำลงท้าย';
 
     var reportParts = [];
+    activeController = new AbortController();
+    setAiBusy(true);
+    cancelBtn.classList.add('show');
     checkConsistencyBtn.disabled = true;
     resetActionStats();
     try{
@@ -272,7 +281,7 @@
         progressText.textContent = batches.length > 1
           ? ('กำลังตรวจสอบความสม่ำเสมอ ส่วนที่ ' + (i + 1) + '/' + batches.length + '...')
           : 'กำลังตรวจสอบความสม่ำเสมอของคลังคำทั้งเล่ม...';
-        var result = await callAIWithRetry(sys, batches[i], key, modelInput.value, activeController ? activeController.signal : null, 2);
+        var result = await callAIWithRetry(sys, batches[i], key, modelInput.value, activeController.signal, 2);
         if(result && result.trim()){
           reportParts.push(batches.length > 1 ? ('— ส่วนที่ ' + (i + 1) + ' —\n' + result.trim()) : result.trim());
         }
@@ -288,8 +297,12 @@
       diffBody.textContent = fullReport;
       diffOverlay.classList.add('show');
     }catch(err){
-      await showAlertDialog('ตรวจสอบไม่สำเร็จ', 'เกิดข้อผิดพลาด: ' + (err.message || ''));
+      if(!err || err.name !== 'AbortError'){
+        await showAlertDialog('ตรวจสอบไม่สำเร็จ', 'เกิดข้อผิดพลาด: ' + (err && err.message || ''));
+      }
     }finally{
+      setAiBusy(false);
+      cancelBtn.classList.remove('show');
       checkConsistencyBtn.disabled = false;
       progressText.textContent = '';
     }
